@@ -1,0 +1,97 @@
+services:
+  catalog-db:
+    image: postgres:15
+    container_name: ecommerce-catalog-db
+    environment:
+      POSTGRES_DB: catalogdb
+      POSTGRES_USER: cataloguser
+      POSTGRES_PASSWORD: catalogpass
+    ports:
+      - "5433:5432"
+    volumes:
+      - catalog-db-data:/var/lib/postgresql/data
+      - ../services/catalog-service/db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - catalog-private
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cataloguser -d catalogdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order-db:
+    image: postgres:15
+    container_name: ecommerce-order-db
+    environment:
+      POSTGRES_DB: orderdb
+      POSTGRES_USER: orderuser
+      POSTGRES_PASSWORD: orderpass
+    ports:
+      - "5434:5432"
+    volumes:
+      - order-db-data:/var/lib/postgresql/data
+      - ../services/order-service/db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - order-private
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderuser -d orderdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  catalog-service:
+    image: catalog-service:1.0.0
+    build:
+      context: ../services/catalog-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-catalog-service
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://catalog-db:5432/catalogdb
+      SPRING_DATASOURCE_USERNAME: cataloguser
+      SPRING_DATASOURCE_PASSWORD: catalogpass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      APP_SEED_ENABLED: true
+    ports:
+      - "8081:8081"
+    networks:
+      - catalog-private
+      - ecommerce-shared
+
+  order-service:
+    image: order-service:1.0.0
+    build:
+      context: ../services/order-service
+    container_name: ecommerce-order-service
+    depends_on:
+      order-db:
+        condition: service_healthy
+      catalog-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/orderdb
+      SPRING_DATASOURCE_USERNAME: orderuser
+      SPRING_DATASOURCE_PASSWORD: orderpass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      CATALOG_SERVICE_BASE_URL: http://catalog-service:8081
+    ports:
+      - "8082:8082"
+    networks:
+      - order-private
+      - ecommerce-shared
+
+networks:
+  catalog-private:
+    driver: bridge
+  order-private:
+    driver: bridge
+  ecommerce-shared:
+    driver: bridge
+
+volumes:
+  catalog-db-data:
+  order-db-data:

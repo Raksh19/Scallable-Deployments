@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-postgres
+  namespace: scalable-ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-postgres
+  template:
+    metadata:
+      labels:
+        app: order-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: orderdb
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: ORDER_DB_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: ORDER_DB_PASSWORD
+          volumeMounts:
+            - name: order-postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: order-postgres-init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: order-postgres-data
+          emptyDir: {}
+        - name: order-postgres-init
+          configMap:
+            name: order-postgres-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-postgres
+  namespace: scalable-ecommerce
+spec:
+  selector:
+    app: order-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+

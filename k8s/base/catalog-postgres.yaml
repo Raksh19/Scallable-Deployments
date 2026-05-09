@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-postgres
+  namespace: scalable-ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog-postgres
+  template:
+    metadata:
+      labels:
+        app: catalog-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: catalogdb
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: CATALOG_DB_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-secrets
+                  key: CATALOG_DB_PASSWORD
+          volumeMounts:
+            - name: catalog-postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: catalog-postgres-init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: catalog-postgres-data
+          emptyDir: {}
+        - name: catalog-postgres-init
+          configMap:
+            name: catalog-postgres-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-postgres
+  namespace: scalable-ecommerce
+spec:
+  selector:
+    app: catalog-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+

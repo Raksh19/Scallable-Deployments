@@ -1,0 +1,78 @@
+{
+  "info": {
+    "name": "SEZG583 Ecommerce Microservices",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman collection for catalog-service and order-service demo calls."
+  },
+  "variable": [
+    {
+      "key": "catalogBaseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "orderBaseUrl",
+      "value": "http://localhost:8082"
+    }
+  ],
+  "item": [
+    {
+      "name": "Catalog Service",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogBaseUrl}}/api/v1/products"
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"SKU-PS5-SLIM\",\n  \"name\": \"PlayStation 5 Slim\",\n  \"description\": \"Latest generation gaming console\",\n  \"price\": 54999.00,\n  \"quantityAvailable\": 12,\n  \"category\": \"Gaming\",\n  \"active\": true\n}"
+            },
+            "url": "{{catalogBaseUrl}}/api/v1/products"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order Service",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Alice Demo\",\n  \"customerEmail\": \"alice@example.com\",\n  \"shippingAddress\": \"Bangalore, India\",\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": "{{orderBaseUrl}}/api/v1/orders"
+          }
+        },
+        {
+          "name": "List Orders",
+          "request": {
+            "method": "GET",
+            "url": "{{orderBaseUrl}}/api/v1/orders"
+          }
+        }
+      ]
+    }
+  ]
+}
+
